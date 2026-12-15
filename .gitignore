@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+outputs/
+runs/
+data/raw/
+data/coco/
+data/m2/
+*.pt
+.env

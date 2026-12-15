@@ -1,0 +1,48 @@
+# Dataset: Roboflow Universe `test-on9hk/vegetables-kacga`
+
+## Facts from the public page (NOT yet confirmed from downloaded files)
+The page could not be fetched automatically (HTTP 403); these were read from it and must be
+checked against the real export (`outputs/dataset/dataset_report.json`).
+- 2,884 images, 26 classes, license CC BY 4.0.
+- v5 is the latest version. It has no val or test split: 7,952 files, all in train, with
+  3 augmented copies per photo (flips and 90° rotations).
+- v3 and v4 are stretched to 416×416. **Not used.** `data/download.py` refuses them.
+- 7,952 / 3 ≈ 2,651 photos, which is not 2,884. This is unexplained until the files are inspected.
+
+## Decisions (Gate A, option b, chosen by the user)
+- The 24 non-COCO vegetable classes collapse into one new class, `vegetable`, at label index 91.
+  The COCO_V1 head uses 0–90.
+- The source classes that are also COCO classes are carrot and broccoli. Any photo with a carrot
+  or broccoli box is **dropped from all splits**. The list is kept in
+  `outputs/dataset/dropped_for_armC.json` and as `armC_extra` in `splits.json`. Arm C trains on
+  those photos with their real carrot/broccoli labels mapped to the COCO slots. They are never evaluated.
+- If the drop removes more than 25% of distinct source photos, `inspect_dataset` stops with
+  exit code 2 and writes only `splits.PENDING.json`, so the user can look first.
+- The code does not hardcode the collision list. Class names are compared with torchvision's COCO
+  category list, and the script stops if any class other than carrot or broccoli collides.
+- **Meaning overlap:** `vegetable` overlaps in meaning with COCO `carrot` and `broccoli`. A carrot
+  is a vegetable, but this model's `vegetable` was trained without any carrot or broccoli
+  examples, and the COCO classes keep their own slots. A carrot may therefore be detected as
+  `carrot`, `vegetable`, both or neither. The collision table in `eval_m1.py` reports which
+  COCO classes fire on vegetable boxes.
+- v5 is used only if it is not stretched to a fixed square. `inspect_dataset` checks the image
+  size histogram and the API's preprocessing metadata. If more than 90% of images share one
+  square size, it stops.
+
+## Pipeline (`data/dataset.py`)
+- Files are grouped into source photos by the Roboflow name stem (the text before `.rf.`). Groups
+  are then merged when perceptual hashes match under any of the 8 flips and rotations (Hamming
+  distance ≤ 6 of 64). This catches augmented copies with different names. It is tested in
+  `tests/test_dataset.py`.
+- Splits are 70/15/15 **by source photo**, seed 0. A test checks that no photo appears in two
+  splits.
+- Every split uses **one canonical copy per source photo**. Hashes cannot tell which augmented copy
+  is upright, so the pick is seeded and recorded (`canonical_pick: "seeded"`, plus every copy's
+  path) in `splits.json`. Train adds a random horizontal flip at load time.
+- Boxes are converted to absolute xyxy, clipped to the image, and dropped if under 1 px. Drop
+  counts are printed.
+
+## Still to fill from the real export
+Distinct source photos and boxes per split, the carrot/broccoli drop count and fraction, the
+stretch check, and the share of boxes under 16 and 32 px after the model's resize (min 320,
+max 640, read from torchvision). All are written to `outputs/dataset/dataset_report.json`.
