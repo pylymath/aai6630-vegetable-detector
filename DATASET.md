@@ -14,6 +14,9 @@ checked against the real export (`outputs/dataset/dataset_report.json`).
 - All of them are 608×608. Roboflow's API reports the preprocessing as auto-orient plus
   resize to 608×608, **"Fit (black edges) in"**. That is letterboxing (aspect ratio kept and padded
   with black bars), **not** stretching. The 10-image grid shows the black bars.
+- **Decision (user, after the STOP):** letterboxed v5 is accepted. Trade-offs: the originals'
+  resolution is lost above 608 px on the longest side, and part of every 320×320 model input is
+  black padding.
 - The only source classes that are also COCO classes are carrot and broccoli, as expected.
 - **The first run's photo grouping was wrong, and its per-split counts are void.** Roboflow
   replaced the Cyrillic characters in original file names with `-`, so unrelated photos shared
@@ -38,7 +41,7 @@ checked against the real export (`outputs/dataset/dataset_report.json`).
   examples, and the COCO classes keep their own slots. A carrot may therefore be detected as
   `carrot`, `vegetable`, both or neither. The collision table in `eval_m1.py` reports which
   COCO classes fire on vegetable boxes.
-- v5 is used only if it is not stretched to a fixed square. `inspect_dataset` checks the image
+- v5 is used only if it is not stretched to a fixed square (letterboxing accepted, see above). `inspect_dataset` checks the image
   size histogram and the API's preprocessing metadata. If more than 90% of images share one
   square size, it stops.
 
