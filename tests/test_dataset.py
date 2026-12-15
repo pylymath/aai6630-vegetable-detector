@@ -35,3 +35,17 @@ def test_no_photo_in_two_splits(tmp_path):
     for items in info["splits"].values():
         for it in items:
             assert all(lab not in ("carrot", "broccoli") for lab in it["source_labels"])
+
+
+def test_shared_stem_does_not_merge_distinct_photos(tmp_path):
+    # Roboflow turns Cyrillic names into dashes, so different photos can share one stem.
+    root = make_fake_export(tmp_path / "raw", n_photos=8)
+    js = root / "train" / "_annotations.coco.json"
+    d = json.loads(js.read_text())
+    for i, im in enumerate(d["images"]):
+        new = f"-------58_jpg.rf.{i:016x}.jpg"
+        (root / "train" / im["file_name"]).rename(root / "train" / new)
+        im["file_name"] = new
+    js.write_text(json.dumps(d))
+    info = build_splits(root)
+    assert info["n_files"] == 24 and info["n_source_photos"] == 8

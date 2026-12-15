@@ -21,7 +21,10 @@ from data.formats import ImageRecord, read_coco
 
 VEGETABLE_ID = 91  # COCO_V1 head has indices 0..90; the new class takes the next slot
 EXPECTED_COLLISIONS = {"carrot", "broccoli"}
-HASH_THRESHOLD = 6  # max Hamming distance (of 64 bits) to call two files the same photo
+HASH_THRESHOLD = 6  # max Hamming distance (of 64 bits) to call two differently named files the same photo
+SAME_STEM_THRESHOLD = 12  # looser bar when the Roboflow name stems also agree
+# A shared stem alone is NOT evidence: Roboflow replaces non-Latin (e.g. Cyrillic) characters
+# with '-', so unrelated photos can share stems like '-------58_jpg'.
 
 
 def coco_category_names() -> list[str]:
@@ -91,7 +94,8 @@ def _popcount(a: np.ndarray) -> np.ndarray:
 
 
 def group_files(files: list[Path], hashes: np.ndarray) -> list[int]:
-    """Union-find over (same name stem) OR (pHash within threshold under any of 8 transforms)."""
+    """Union-find: two files are one photo if their pHashes match under any of the 8 flips/rotations
+    (distance <= SAME_STEM_THRESHOLD if name stems agree, else <= HASH_THRESHOLD)."""
     n = len(files)
     parent = list(range(n))
 
@@ -106,16 +110,12 @@ def group_files(files: list[Path], hashes: np.ndarray) -> list[int]:
         if ri != rj:
             parent[max(ri, rj)] = min(ri, rj)
 
-    by_stem = defaultdict(list)
-    for i, f in enumerate(files):
-        by_stem[source_stem(f.name)].append(i)
-    for idx in by_stem.values():
-        for j in idx[1:]:
-            union(idx[0], j)
+    stems = np.array([source_stem(f.name) for f in files])
     ident = hashes[:, 0]
     for i in range(n):  # compare file i's 8 variants against everyone's identity hash
         d = _popcount(hashes[i][:, None] ^ ident[None, :]).min(0)
-        for j in np.nonzero(d <= HASH_THRESHOLD)[0]:
+        thr = np.where(stems == stems[i], SAME_STEM_THRESHOLD, HASH_THRESHOLD)
+        for j in np.nonzero(d <= thr)[0]:
             if j != i:
                 union(i, int(j))
     return [find(i) for i in range(n)]
@@ -164,7 +164,7 @@ def build_splits(root: Path, seed: int = 0, ratios=(0.70, 0.15, 0.15)) -> dict:
                 "boxes": r.boxes, "labels": labels, "source_labels": r.labels, "canonical_pick": "seeded"}
     total_photos = len(kept) + len(dropped)
     return {
-        "seed": seed, "ratios": list(ratios), "hash_threshold": HASH_THRESHOLD,
+        "seed": seed, "ratios": list(ratios), "hash_threshold": HASH_THRESHOLD, "same_stem_threshold": SAME_STEM_THRESHOLD,
         "vegetable_label_id": VEGETABLE_ID, "class_map": cmap, "collision_classes": sorted(collisions),
         "n_files": len(files), "n_source_photos": total_photos,
         "dropped_collision_photos": [[str(files[i].relative_to(root)) for i in idx] for idx in dropped],

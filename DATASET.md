@@ -9,6 +9,19 @@ checked against the real export (`outputs/dataset/dataset_report.json`).
 - v3 and v4 are stretched to 416×416. **Not used.** `data/download.py` refuses them.
 - 7,952 / 3 ≈ 2,651 photos, which is not 2,884. This is unexplained until the files are inspected.
 
+## Confirmed from the v5 export (first inspection run)
+- 7,952 image files, all in `train/`.
+- All of them are 608×608. Roboflow's API reports the preprocessing as auto-orient plus
+  resize to 608×608, **"Fit (black edges) in"**. That is letterboxing (aspect ratio kept and padded
+  with black bars), **not** stretching. The 10-image grid shows the black bars.
+- The only source classes that are also COCO classes are carrot and broccoli, as expected.
+- **The first run's photo grouping was wrong, and its per-split counts are void.** Roboflow
+  replaced the Cyrillic characters in original file names with `-`, so unrelated photos shared
+  name stems (one stem covered 17 files). Grouping now requires a pHash match; a shared stem
+  only loosens the hash threshold. `tests/test_dataset.py` covers this case. Per-split photo
+  and box counts, the carrot/broccoli drop fraction, and the box-size shares must come from
+  the rerun.
+
 ## Decisions (Gate A, option b, chosen by the user)
 - The 24 non-COCO vegetable classes collapse into one new class, `vegetable`, at label index 91.
   The COCO_V1 head uses 0–90.

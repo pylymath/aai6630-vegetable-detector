@@ -40,8 +40,17 @@ def stretched_check(root: Path, info: dict) -> dict:
     meta_p = Path(root) / "version_meta.json"
     meta = json.loads(meta_p.read_text()) if meta_p.exists() else {}
     pre = meta.get("version", {}).get("preprocessing") if isinstance(meta.get("version"), dict) else None
-    suspicious = top[0] == top[1] and n_top / total > 0.9
+    fmt = str(((pre or {}).get("resize") or {}).get("format", "")).lower()
+    fixed_square = top[0] == top[1] and n_top / total > 0.9
+    if "stretch" in fmt:
+        mode = "stretched"
+    elif "fit" in fmt:
+        mode = "letterboxed"  # aspect ratio kept, padded to the square
+    else:
+        mode = "unknown_fixed_square" if fixed_square else "not_fixed_square"
+    suspicious = mode in ("stretched", "unknown_fixed_square")
     return {"distinct_sizes": len(sizes), "most_common_size": list(top), "most_common_share": n_top / total,
+            "resize_mode": mode,
             "preprocessing_from_api": pre, "looks_stretched_to_square": suspicious}
 
 
@@ -86,7 +95,10 @@ def main():
     info = build_splits(a.root, seed=a.seed)
     mn, mx = model_resize()
     st = stretched_check(a.root, info)
-    report = {"root": str(a.root), "model_resize": {"min_size": mn, "max_size": mx}, "stretch_check": st,
+    copies = Counter(len(it["copies"]) for v in info["splits"].values() for it in v)
+    copies.update(len(g) for g in info["dropped_collision_photos"])
+    report = {"root": str(a.root),
+              "copies_per_photo_histogram": {str(k): copies[k] for k in sorted(copies)}, "model_resize": {"min_size": mn, "max_size": mx}, "stretch_check": st,
               "n_files": info["n_files"], "n_source_photos": info["n_source_photos"],
               "collision_classes": info["collision_classes"],
               "n_dropped_photos": len(info["dropped_collision_photos"]),
@@ -117,8 +129,11 @@ def main():
     print(json.dumps(report, indent=2))
 
     stops = []
+    if max(copies) > 3:
+        print(f"WARNING: some source photos have up to {max(copies)} files; v5 should have 3 per photo. "
+              "These are exact or near-exact duplicate photos, or a grouping problem. Check the histogram.")
     if st["looks_stretched_to_square"]:
-        stops.append(f"images look stretched to {st['most_common_size']} (share {st['most_common_share']:.2%})")
+        stops.append(f"images look {st['resize_mode']} to {st['most_common_size']} (share {st['most_common_share']:.2%})")
     if info["dropped_fraction"] > a.max_drop:
         stops.append(f"carrot/broccoli drop removes {info['dropped_fraction']:.1%} of source photos "
                      f"(> {a.max_drop:.0%})")
