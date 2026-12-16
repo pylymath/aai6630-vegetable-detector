@@ -1,0 +1,145 @@
+{
+  "root": "data/raw/v5",
+  "copies_per_photo_histogram": {
+    "1": 18,
+    "2": 644,
+    "3": 2135,
+    "4": 1,
+    "5": 16,
+    "6": 23,
+    "8": 1,
+    "11": 1
+  },
+  "model_resize": {
+    "min_size": 320,
+    "max_size": 640
+  },
+  "stretch_check": {
+    "distinct_sizes": 1,
+    "most_common_size": [
+      608,
+      608
+    ],
+    "most_common_share": 1.0,
+    "resize_mode": "letterboxed",
+    "preprocessing_from_api": {
+      "auto-orient": true,
+      "resize": {
+        "width": "608",
+        "format": "Fit (black edges) in",
+        "height": "608"
+      }
+    },
+    "looks_stretched_to_square": false
+  },
+  "n_files": 7952,
+  "n_source_photos": 2839,
+  "collision_classes": [
+    "broccoli",
+    "carrot"
+  ],
+  "n_dropped_photos": 264,
+  "dropped_fraction": 0.09299048960901726,
+  "per_split": {
+    "train": {
+      "source_photos": 1802,
+      "boxes": 6041,
+      "images_without_boxes": 0,
+      "source_classes": {
+        "cucumber": 350,
+        "tomato": 558,
+        "avocado": 385,
+        "rediska": 323,
+        "cabbage": 147,
+        "corn": 309,
+        "pumpkin": 300,
+        "eggplant": 209,
+        "hot pepper": 376,
+        "brus capusta": 154,
+        "peas": 212,
+        "salad": 92,
+        "beet": 255,
+        "squash-patisson": 258,
+        "bell pepper": 301,
+        "vegetable marrow": 202,
+        "garlic": 359,
+        "fasol": 128,
+        "cayliflower": 168,
+        "onion": 312,
+        "celery": 108,
+        "redka": 142,
+        "beans": 112,
+        "potato": 281
+      }
+    },
+    "val": {
+      "source_photos": 386,
+      "boxes": 1285,
+      "images_without_boxes": 0,
+      "source_classes": {
+        "avocado": 21,
+        "onion": 58,
+        "pumpkin": 77,
+        "beans": 37,
+        "vegetable marrow": 44,
+        "bell pepper": 90,
+        "celery": 18,
+        "garlic": 126,
+        "cayliflower": 20,
+        "corn": 77,
+        "salad": 19,
+        "rediska": 28,
+        "tomato": 152,
+        "redka": 53,
+        "cucumber": 49,
+        "potato": 38,
+        "hot pepper": 39,
+        "fasol": 23,
+        "squash-patisson": 81,
+        "beet": 84,
+        "eggplant": 44,
+        "cabbage": 33,
+        "brus capusta": 14,
+        "peas": 60
+      }
+    },
+    "test": {
+      "source_photos": 387,
+      "boxes": 1243,
+      "images_without_boxes": 0,
+      "source_classes": {
+        "eggplant": 59,
+        "peas": 89,
+        "pumpkin": 53,
+        "beans": 32,
+        "vegetable marrow": 40,
+        "cayliflower": 35,
+        "bell pepper": 85,
+        "squash-patisson": 51,
+        "fasol": 18,
+        "tomato": 119,
+        "onion": 63,
+        "potato": 38,
+        "salad": 25,
+        "hot pepper": 60,
+        "beet": 38,
+        "garlic": 80,
+        "redka": 49,
+        "celery": 28,
+        "rediska": 86,
+        "brus capusta": 27,
+        "avocado": 59,
+        "cucumber": 37,
+        "corn": 54,
+        "cabbage": 18
+      }
+    }
+  },
+  "box_size_after_resize": {
+    "n_boxes": 8569,
+    "share_sqrt_area_lt16": 0.002684093826584199,
+    "share_sqrt_area_lt32": 0.04866378807328743,
+    "share_min_side_lt16": 0.006535184969074571,
+    "share_min_side_lt32": 0.08985879332477535
+  }
+}

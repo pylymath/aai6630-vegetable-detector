@@ -18,12 +18,28 @@ checked against the real export (`outputs/dataset/dataset_report.json`).
   resolution is lost above 608 px on the longest side, and part of every 320×320 model input is
   black padding.
 - The only source classes that are also COCO classes are carrot and broccoli, as expected.
-- **The first run's photo grouping was wrong, and its per-split counts are void.** Roboflow
-  replaced the Cyrillic characters in original file names with `-`, so unrelated photos shared
-  name stems (one stem covered 17 files). Grouping now requires a pHash match; a shared stem
-  only loosens the hash threshold. `tests/test_dataset.py` covers this case. Per-split photo
-  and box counts, the carrot/broccoli drop fraction, and the box-size shares must come from
-  the rerun.
+- The first run's photo grouping was wrong. Roboflow replaced the Cyrillic characters in file
+  names with `-`, so unrelated photos shared stems. Grouping now requires a pHash match; a shared
+  stem only loosens the threshold. `tests/test_dataset.py` covers this case.
+- **Corrected run** (`results/dataset/dataset_report.json`):
+  - 2,839 distinct source photos from 7,952 files (the public page says 2,884).
+  - Copies per photo: 3 for 2,135 photos, 2 for 644, 1 for 18, and 4–11 for 42. The larger
+    groups are near-duplicate photos merged together. That is conservative: duplicates cannot
+    straddle splits.
+  - 264 photos (9.3%) are dropped for carrot/broccoli, under the 25% limit.
+  - Leakage bound: only 3 pairs of short groups (2 + 1 copies, same name stem) sit in different
+    splits, and 2 of the 387 test photos are involved. That is an upper bound; the pairs may be
+    unrelated photos.
+
+| Split | Source photos | Vegetable boxes |
+|---|---|---|
+| train | 1,802 | 6,041 |
+| val | 386 | 1,285 |
+| test | 387 | 1,243 |
+
+- Box sizes after the model's resize (8,569 boxes): 0.27% have sqrt(area) under 16 px and 4.9%
+  under 32 px. 0.65% have a shorter side under 16 px and 9.0% under 32 px. Small objects are not
+  a major limit on AP.
 
 ## Decisions (Gate A, option b, chosen by the user)
 - The 24 non-COCO vegetable classes collapse into one new class, `vegetable`, at label index 91.
@@ -58,7 +74,3 @@ checked against the real export (`outputs/dataset/dataset_report.json`).
 - Boxes are converted to absolute xyxy, clipped to the image, and dropped if under 1 px. Drop
   counts are printed.
 
-## Still to fill from the real export
-Distinct source photos and boxes per split, the carrot/broccoli drop count and fraction, the
-stretch check, and the share of boxes under 16 and 32 px after the model's resize (min 320,
-max 640, read from torchvision). All are written to `outputs/dataset/dataset_report.json`.
