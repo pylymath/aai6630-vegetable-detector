@@ -18,6 +18,7 @@ v5 (see `DATASET.md`). No Ultralytics.
 | `adapter/adapter.py` | grows the Faster R-CNN predictor 91 → 92; `protect_old_slots`; batched `detect` |
 | `adapter/identity_check.py` | before/after detections on dev photos; picks the init |
 | `adapter/NOTES.md` | how RetinaNet, FCOS and SSD would differ (checked against source; documentation only) |
+| `prepare_negatives.py` | seeded pick of 600 food-free COCO train2017 photos for arm E |
 | `prepare_m2_photos.py` | seeded pick of 20 dev and 200 M2 COCO val photos with no food |
 | `timing.py` | measured s/step and projection |
 | `train.py` | arms A–D, LP→FT, LR sweep, budget guard (`--budget_minutes`, `--yes`) |
@@ -29,7 +30,9 @@ Every script has `--smoke`, which runs on CPU in seconds against a fake Roboflow
 
 ## Arms
 A naive LP-FT · B protected old slots (`--protect`) · C pseudo-label replay (`--replay`) ·
-D surgical stage 2 (`--protect --surgical`). See the docstring in `train.py`.
+D surgical stage 2 (`--protect --surgical`) · E replay plus food-free COCO negatives. `--select constrained`
+chooses the learning rate by val AP among rates that keep dev-photo survival above `--min_survival`.
+See the docstring in `train.py`; results so far are in `RESULTS.md`.
 
 ## Status
 Verified here on CPU:

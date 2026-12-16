@@ -174,6 +174,10 @@ def build_splits(root: Path, seed: int = 0, ratios=(0.70, 0.15, 0.15)) -> dict:
     }
 
 
+def item_path(it: dict, root: Path) -> Path:
+    return Path(it["abs_path"]) if "abs_path" in it else Path(root) / it["file"]
+
+
 def load_split(splits_json: Path, split: str) -> list[dict]:
     d = json.loads(Path(splits_json).read_text())
     return d["armC_extra"] if split == "armC_extra" else d["splits"][split]
@@ -197,7 +201,7 @@ class VegDataset:
         from torchvision.transforms.functional import pil_to_tensor
 
         it = self.items[i]
-        img = pil_to_tensor(Image.open(self.root / it["file"]).convert("RGB")).float() / 255
+        img = pil_to_tensor(Image.open(item_path(it, self.root)).convert("RGB")).float() / 255
         boxes = list(it["boxes"])
         labels = list(it.get("labels", [VEGETABLE_ID] * len(boxes)))
         eb, el = self.extra.get(it["file"], ([], []))

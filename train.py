@@ -13,8 +13,12 @@ Arms are presets of three switches (each arm changes one thing relative to A):
                                       added as targets, plus the dropped carrot/broccoli photos
                                       with their real carrot/broccoli labels)
   D  surgical stage 2               : --protect --surgical
+  E  replay + COCO negatives        : --replay plus food-free COCO train2017 photos (prepare_negatives.py)
+                                      whose only targets are the base model's own pseudo-labels, so
+                                      the new class sees non-food objects that are not 'vegetable'.
 LR sweep: --lr_sweep 0.001,0.003,0.01 trains each LR for --sweep_frac of the schedule, picks the
-LR with the best val AP@0.5 (dev-photo M2 survival is reported alongside), then trains fully.
+LR by --select: 'val_ap' (best val AP@0.5) or 'constrained' (best val AP@0.5 among LRs whose
+dev-photo survival >= --min_survival; if none qualifies, the LR with the highest survival, flagged).
 Budget guard: the run is timed on this machine first; it refuses to start if the projection
 exceeds --budget_minutes unless --yes is given.
   python train.py --arm A --smoke
@@ -36,15 +40,16 @@ from torch.utils.data import DataLoader
 
 from adapter.adapter import add_class, detect, load_base, protect_old_slots
 from common import load_image, pick_device, save_ckpt, write_json
-from data.dataset import VEGETABLE_ID, VegDataset, collate, load_split
+from data.dataset import VEGETABLE_ID, VegDataset, collate, item_path, load_split
 from eval_m1 import m1_ap
 from eval_m2 import photos, survival
 from timing import measure, project_minutes
 
-ARMS = {"A": {"protect": False, "replay": False, "surgical": False},
-        "B": {"protect": True, "replay": False, "surgical": False},
-        "C": {"protect": False, "replay": True, "surgical": False},
-        "D": {"protect": True, "replay": False, "surgical": True}}
+ARMS = {"A": {"protect": False, "replay": False, "surgical": False, "negatives": False},
+        "B": {"protect": True, "replay": False, "surgical": False, "negatives": False},
+        "C": {"protect": False, "replay": True, "surgical": False, "negatives": False},
+        "D": {"protect": True, "replay": False, "surgical": True, "negatives": False},
+        "E": {"protect": False, "replay": True, "surgical": False, "negatives": True}}
 
 
 def set_trainable(model, stage: str, surgical: bool, ft_body_layers: int):
@@ -66,7 +71,7 @@ def make_pseudo_labels(base, items, root, device, thresh) -> dict:
     """file -> (boxes, labels) of base-model detections >= thresh not overlapping GT vegetables."""
     from torchvision.ops import box_iou
     out = {}
-    dets = detect(base, [load_image(root / it["file"]) for it in items], device=device)
+    dets = detect(base, [load_image(item_path(it, root)) for it in items], device=device)
     for it, d in zip(items, dets):
         keep = d["scores"] >= thresh
         b, lab = d["boxes"][keep], d["labels"][keep]
@@ -139,6 +144,21 @@ def evaluate(model, val_items, a, device, base_dev_dets, dev_imgs):
     return {"val_AP50": ap, "dev_survival": s["survival_rate"], "dev_vegetable_fp": s["new_class_dets_on_food_free_photos"]}
 
 
+def select_lr(sweep: list[dict], rule: str, min_survival: float):
+    ok = [r for r in sweep if not math.isnan(r["val_AP50"])]
+    if not ok:
+        return sweep[0]["lr"], {"rule": rule, "note": "no finite val AP; first LR used"}
+    if rule == "val_ap":
+        return max(ok, key=lambda r: r["val_AP50"])["lr"], {"rule": rule}
+    eligible = [r for r in ok if r["dev_survival"] >= min_survival]
+    if eligible:
+        return max(eligible, key=lambda r: r["val_AP50"])["lr"], {
+            "rule": rule, "min_survival": min_survival, "eligible_lrs": [r["lr"] for r in eligible], "fallback": False}
+    return max(ok, key=lambda r: r["dev_survival"])["lr"], {
+        "rule": rule, "min_survival": min_survival, "eligible_lrs": [], "fallback": True,
+        "note": "no LR met the survival floor; picked the LR with the highest dev survival"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", required=True, choices=list(ARMS))
@@ -158,6 +178,9 @@ def main():
     ap.add_argument("--batch_size", type=int, default=4)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--pl_thresh", type=float, default=0.5)
+    ap.add_argument("--neg_manifest", type=Path, default=Path("data/neg/manifest.json"))
+    ap.add_argument("--select", choices=["val_ap", "constrained"], default="val_ap")
+    ap.add_argument("--min_survival", type=float, default=0.6)
     ap.add_argument("--max_iters", type=int, default=None, help="cap iterations per stage (debug)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="auto")
@@ -168,6 +191,7 @@ def main():
     if a.smoke:
         a.splits, a.root = Path("outputs/smoke/dataset/splits.json"), Path("outputs/smoke/raw")
         a.m2_manifest, a.out = Path("outputs/smoke/m2/manifest.json"), Path("outputs/smoke/runs")
+        a.neg_manifest = Path("outputs/smoke/neg/manifest.json")
         a.max_iters, a.batch_size, a.workers = 2, 2, 0
         a.lr_sweep = a.lr_sweep or "0.003,0.01"
     if a.init is None:
@@ -182,6 +206,14 @@ def main():
     val_items = load_split(a.splits, "val")
     if cfg["replay"]:
         train_items = train_items + load_split(a.splits, "armC_extra")
+    n_neg = 0
+    if cfg["negatives"]:
+        man = json.loads(a.neg_manifest.read_text())
+        neg_dir = a.neg_manifest.parent / "images"
+        negs = [{"file": f"coco_neg/{x['file']}", "abs_path": str(neg_dir / x["file"]), "boxes": [], "labels": []}
+                for x in man["images"]]
+        n_neg = len(negs)
+        train_items = train_items + negs
     lrs = [float(x) for x in a.lr_sweep.split(",") if x] or [a.lr]
 
     # ---- budget guard -------------------------------------------------------------------
@@ -212,13 +244,14 @@ def main():
             r = {"lr": lr, **evaluate(m, val_items, a, device, base_dev, dev_imgs)}
             print(f"sweep {r}")
             sweep.append(r)
-        ok = [r for r in sweep if not math.isnan(r["val_AP50"])]
-        best = max(ok, key=lambda r: r["val_AP50"])["lr"] if ok else lrs[0]
+        best, selection = select_lr(sweep, a.select, a.min_survival)
+        print(f"selection: {selection}")
     else:
-        best = lrs[0]
+        best, selection = lrs[0], {"rule": "single_lr"}
     model, log = train_one(cfg, base, train_items, extra, a, device, best)
     final = evaluate(model, val_items, a, device, base_dev, dev_imgs)
-    meta = {"arm": a.arm, **cfg, "init": a.init, "lr": best, "label_index": VEGETABLE_ID,
+    meta = {"arm": a.arm, **cfg, "init": a.init, "lr": best, "label_index": VEGETABLE_ID, "n_negatives": n_neg,
+            "selection": selection,
             "args": {k: str(v) for k, v in vars(a).items()}, "minutes": (time.time() - t0) / 60}
     save_ckpt(model, run_dir / "final.pt", meta)
     write_json(run_dir / "train_summary.json", {"meta": meta, "sweep": sweep, "final_val": final, "log": log,
