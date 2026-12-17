@@ -55,3 +55,50 @@ boxes: banana 9, bowl 8, orange 7, carrot 5, dining table 4, broccoli 3, apple 1
 - **Caveat:** the dev-photo survival used for the sweep rests on 65 detections, so it is noisy.
   Arms A and D show identical dev survival at two LRs (0.385, 0.246). Their models differ (the
   val AP differs), so this may be a coincidence at this sample size, but it has not been checked.
+
+# Fix run (`results/runs_v2/`): arm E and survival-constrained LR choice
+
+Arm C was rerun and arm E added. Both tried LRs {0.003, 0.01, 0.03, 0.1} and used
+`--select constrained --min_survival 0.6`: the best val AP@0.5 among LRs whose dev-photo
+survival (25% schedule) was at least 0.6. Arm E is arm C plus 600 food-free COCO train2017
+photos, whose only targets are the base model's pseudo-labels (1,969 boxes, on top of C's 1,226).
+
+| Run | Chosen LR | M1: AP@0.5 vegetable (test) | M2: survival (200 photos) | Vegetable detections ≥0.5 on food-free photos | Train min |
+|---|---|---|---|---|---|
+| C, first run (val-AP rule) | 0.03 | 0.6263 | 397 / 675 = 0.5881 | 221 | 10.9 |
+| C, rerun (constrained rule) | 0.03 | 0.6313 | 392 / 675 = 0.5807 | 226 | 12.7 |
+| **E** (C + COCO negatives) | 0.03 | **0.6299** | **547 / 675 = 0.8104** | **19** | 15.9 |
+
+M2 survival by class:
+
+| Class | Base | C rerun | E |
+|---|---|---|---|
+| person | 280 | 201 | 243 |
+| car | 28 | 8 | 24 |
+| sheep | 28 | 11 | 18 |
+| chair | 16 | 2 | 9 |
+| dog | 14 | 12 | 14 |
+| truck | 12 | 8 | 8 |
+| toilet | 12 | 7 | 10 |
+| tv | 12 | 8 | 11 |
+
+LR sweep (val AP@0.5 / dev survival):
+
+| Arm | 0.003 | 0.01 | 0.03 | 0.1 |
+|---|---|---|---|---|
+| C rerun | 0.5652 / 0.908 | 0.6048 / 0.831 | 0.6292 / 0.677 | 0.6343 / 0.154 |
+| E | 0.5580 / 0.769 | 0.5937 / 0.831 | 0.6202 / 0.815 | 0.6362 / 0.585 |
+
+## Reading the fix run
+- **The negatives work.** E matches C on M1 (0.6299 against 0.6313). It keeps 81.0% of the
+  original confident detections, against 58.1%, and false `vegetable` detections on food-free
+  photos fall from 226 to 19. Car recovers from 8 to 24 of 28, and person from 201 to 243 of 280.
+- **Run-to-run variation.** C's two runs used the same LR and settings (only the sweep grid and
+  selection rule differ), and differ by 0.005 AP and 0.7 points of survival. Differences of
+  that size between arms should not be read as real.
+- **The sweep edge is now checked.** LR 0.1 adds very little val AP (C: 0.6343 against 0.6292)
+  and collapses dev survival (C: 0.154; E: 0.585, below the floor). The constrained rule
+  excluded it for both arms. 0.03 was chosen in both, so the rule did not change C's outcome.
+- **Caveat on the floor.** It is applied to 25%-schedule sweep runs. The full-schedule model
+  ends lower on the dev photos: C 0.477, E 0.754. The floor screens out bad LRs; it does not
+  guarantee final survival.

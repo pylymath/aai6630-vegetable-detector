@@ -1,0 +1,319 @@
+{
+  "confident_base_dets": 675,
+  "survived": 392,
+  "survival_rate": 0.5807407407407408,
+  "new_class_dets_on_food_free_photos": 226,
+  "per_class": {
+    "person": {
+      "base": 280,
+      "survived": 201
+    },
+    "bicycle": {
+      "base": 2,
+      "survived": 2
+    },
+    "car": {
+      "base": 28,
+      "survived": 8
+    },
+    "motorcycle": {
+      "base": 7,
+      "survived": 7
+    },
+    "airplane": {
+      "base": 7,
+      "survived": 5
+    },
+    "bus": {
+      "base": 8,
+      "survived": 4
+    },
+    "train": {
+      "base": 1,
+      "survived": 1
+    },
+    "truck": {
+      "base": 12,
+      "survived": 8
+    },
+    "boat": {
+      "base": 1,
+      "survived": 1
+    },
+    "traffic light": {
+      "base": 9,
+      "survived": 3
+    },
+    "stop sign": {
+      "base": 1,
+      "survived": 0
+    },
+    "bench": {
+      "base": 10,
+      "survived": 7
+    },
+    "bird": {
+      "base": 7,
+      "survived": 4
+    },
+    "cat": {
+      "base": 7,
+      "survived": 6
+    },
+    "dog": {
+      "base": 14,
+      "survived": 12
+    },
+    "horse": {
+      "base": 6,
+      "survived": 6
+    },
+    "sheep": {
+      "base": 28,
+      "survived": 11
+    },
+    "cow": {
+      "base": 9,
+      "survived": 9
+    },
+    "elephant": {
+      "base": 8,
+      "survived": 5
+    },
+    "bear": {
+      "base": 3,
+      "survived": 1
+    },
+    "zebra": {
+      "base": 5,
+      "survived": 5
+    },
+    "giraffe": {
+      "base": 11,
+      "survived": 11
+    },
+    "backpack": {
+      "base": 3,
+      "survived": 0
+    },
+    "umbrella": {
+      "base": 7,
+      "survived": 1
+    },
+    "handbag": {
+      "base": 2,
+      "survived": 0
+    },
+    "tie": {
+      "base": 5,
+      "survived": 0
+    },
+    "frisbee": {
+      "base": 4,
+      "survived": 0
+    },
+    "skis": {
+      "base": 8,
+      "survived": 5
+    },
+    "snowboard": {
+      "base": 3,
+      "survived": 2
+    },
+    "sports ball": {
+      "base": 5,
+      "survived": 0
+    },
+    "kite": {
+      "base": 10,
+      "survived": 2
+    },
+    "baseball bat": {
+      "base": 2,
+      "survived": 1
+    },
+    "baseball glove": {
+      "base": 2,
+      "survived": 1
+    },
+    "skateboard": {
+      "base": 7,
+      "survived": 2
+    },
+    "surfboard": {
+      "base": 1,
+      "survived": 0
+    },
+    "tennis racket": {
+      "base": 10,
+      "survived": 2
+    },
+    "bottle": {
+      "base": 9,
+      "survived": 2
+    },
+    "wine glass": {
+      "base": 1,
+      "survived": 1
+    },
+    "cup": {
+      "base": 5,
+      "survived": 4
+    },
+    "knife": {
+      "base": 2,
+      "survived": 1
+    },
+    "spoon": {
+      "base": 1,
+      "survived": 0
+    },
+    "bowl": {
+      "base": 5,
+      "survived": 1
+    },
+    "sandwich": {
+      "base": 2,
+      "survived": 0
+    },
+    "broccoli": {
+      "base": 1,
+      "survived": 0
+    },
+    "chair": {
+      "base": 16,
+      "survived": 2
+    },
+    "couch": {
+      "base": 2,
+      "survived": 1
+    },
+    "potted plant": {
+      "base": 9,
+      "survived": 5
+    },
+    "bed": {
+      "base": 7,
+      "survived": 5
+    },
+    "dining table": {
+      "base": 7,
+      "survived": 3
+    },
+    "toilet": {
+      "base": 12,
+      "survived": 7
+    },
+    "tv": {
+      "base": 12,
+      "survived": 8
+    },
+    "laptop": {
+      "base": 6,
+      "survived": 4
+    },
+    "mouse": {
+      "base": 2,
+      "survived": 0
+    },
+    "remote": {
+      "base": 2,
+      "survived": 1
+    },
+    "keyboard": {
+      "base": 5,
+      "survived": 0
+    },
+    "microwave": {
+      "base": 1,
+      "survived": 0
+    },
+    "oven": {
+      "base": 2,
+      "survived": 0
+    },
+    "sink": {
+      "base": 6,
+      "survived": 2
+    },
+    "refrigerator": {
+      "base": 5,
+      "survived": 2
+    },
+    "book": {
+      "base": 7,
+      "survived": 0
+    },
+    "clock": {
+      "base": 7,
+      "survived": 3
+    },
+    "vase": {
+      "base": 2,
+      "survived": 2
+    },
+    "scissors": {
+      "base": 1,
+      "survived": 0
+    },
+    "teddy bear": {
+      "base": 5,
+      "survived": 5
+    }
+  },
+  "ckpt": "/content/drive/MyDrive/aai6630/runs_v2/C/final.pt",
+  "meta": {
+    "arm": "C",
+    "protect": false,
+    "replay": true,
+    "surgical": false,
+    "negatives": false,
+    "init": "small_normal",
+    "lr": 0.03,
+    "label_index": 91,
+    "n_negatives": 0,
+    "selection": {
+      "rule": "constrained",
+      "min_survival": 0.6,
+      "eligible_lrs": [
+        0.003,
+        0.01,
+        0.03
+      ],
+      "fallback": false
+    },
+    "args": {
+      "arm": "C",
+      "splits": "outputs/dataset/splits.json",
+      "root": "data/raw/v5",
+      "m2_manifest": "data/m2/manifest.json",
+      "out": "/content/drive/MyDrive/aai6630/runs_v2",
+      "init": "small_normal",
+      "lr": "0.01",
+      "lr_sweep": "0.003,0.01,0.03,0.1",
+      "sweep_frac": "0.25",
+      "ft_lr_mult": "0.1",
+      "lp_epochs": "3",
+      "ft_epochs": "9",
+      "ft_body_layers": "3",
+      "wd": "0.0001",
+      "batch_size": "4",
+      "workers": "2",
+      "pl_thresh": "0.5",
+      "neg_manifest": "data/neg/manifest.json",
+      "select": "constrained",
+      "min_survival": "0.6",
+      "max_iters": "None",
+      "seed": "0",
+      "device": "auto",
+      "budget_minutes": "30.0",
+      "yes": "False",
+      "smoke": "False"
+    },
+    "minutes": 12.69564071893692
+  },
+  "split": "m2",
+  "n_photos": 200,
+  "conf": 0.5,
+  "iou": 0.5
+}

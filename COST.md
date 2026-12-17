@@ -10,6 +10,7 @@ Only measured numbers belong here. Fill in the Colab rows from `timing.py` and f
 | Same | identity test, 20 photos, 2 inits | completed; peak memory not recorded | `adapter/identity_check.py` |
 | Colab GPU | s/step, s/image | not in results.zip (timing cell output was not saved) | `timing.py` |
 | Colab GPU | minutes per arm (3-LR sweep + final run) | A 9.3, B 9.5, C 10.9, D 8.9 (38.6 total) | `results/runs/*/train_summary.json` |
+| Colab GPU | fix run, minutes per arm (4-LR sweep + final run) | C 12.7, E 15.9 (28.6 total) | `results/runs_v2/*/train_summary.json` |
 
 Dollar cost: Colab's free tier costs $0. If compute units are used, record the units shown in
 Colab's resource panel. Do not estimate.
